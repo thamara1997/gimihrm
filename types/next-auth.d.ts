@@ -1,0 +1,15 @@
+import NextAuth, { type DefaultSession } from 'next-auth';
+
+declare module 'next-auth' {
+  interface Session {
+    user: {
+      role: 'admin' | 'employee' | 'hr';
+      employeeId?: string;
+    } & DefaultSession['user'];
+  }
+
+  interface User {
+    role: 'admin' | 'employee' | 'hr';
+    employeeId?: string;
+  }
+}
