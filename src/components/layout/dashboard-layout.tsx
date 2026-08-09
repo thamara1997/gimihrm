@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Sidebar,
   SidebarContent,
@@ -17,13 +19,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LayoutDashboard, Users, Calendar, Clock, FileText, Settings, LogOut, ChevronUp } from "lucide-react";
 import Link from "next/link";
+import { logout } from "@/actions/auth";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
   role?: "admin" | "employee";
+  settings?: any;
 }
 
-export function DashboardLayout({ children, role = "employee" }: DashboardLayoutProps) {
+export function DashboardLayout({ children, role = "employee", settings }: DashboardLayoutProps) {
   const isAdmin = role === "admin";
   
   const navItems = isAdmin ? [
@@ -43,8 +47,13 @@ export function DashboardLayout({ children, role = "employee" }: DashboardLayout
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="h-14 flex items-center justify-center border-b px-4">
-          <span className="font-semibold text-lg tracking-tight w-full">HRM Platform</span>
+        <SidebarHeader className="h-14 flex items-center justify-center border-b px-4 gap-2">
+          {settings?.logoBase64 && (
+            <img src={settings.logoBase64} alt="Logo" className="h-6 w-6 object-contain" />
+          )}
+          <span className="font-semibold text-lg tracking-tight w-full truncate">
+            {settings?.companyName || "HRM Platform"}
+          </span>
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -87,7 +96,7 @@ export function DashboardLayout({ children, role = "employee" }: DashboardLayout
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Account Settings</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                  <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={async () => await logout()}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
                   </DropdownMenuItem>
@@ -106,7 +115,7 @@ export function DashboardLayout({ children, role = "employee" }: DashboardLayout
           </div>
         </header>
         <div className="flex-1 overflow-auto p-6 md:p-8">
-          <div className="mx-auto max-w-5xl h-full">
+          <div className="mx-auto max-w-5xl">
             {children}
           </div>
         </div>

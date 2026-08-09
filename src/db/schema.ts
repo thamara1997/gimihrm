@@ -70,11 +70,12 @@ export const leaveRequests = pgTable('leave_requests', {
 });
 
 // Relations
-export const usersRelations = relations(users, ({ one }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   employee: one(employees, {
     fields: [users.id],
     references: [employees.userId],
   }),
+  passwordResetTokens: many(passwordResetTokens),
 }));
 
 export const employeesRelations = relations(employees, ({ one, many }) => ({
@@ -86,3 +87,22 @@ export const employeesRelations = relations(employees, ({ one, many }) => ({
   leaveRequests: many(leaveRequests),
   leaveBalances: many(leaveBalances),
 }));
+
+// Password Reset Tokens
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Organization Settings
+export const organizationSettings = pgTable('organization_settings', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  companyName: text('company_name').notNull().default('HRM System'),
+  primaryColor: text('primary_color').notNull().default('0.205 0 0'), // Default Shadcn OKLCH
+  logoBase64: text('logo_base64'),
+  faviconBase64: text('favicon_base64'),
+  departments: text('departments').array().notNull().default(['Engineering', 'HR', 'Sales', 'Marketing']), // We use text().array() for Postgres
+});
