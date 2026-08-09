@@ -49,7 +49,10 @@ export default async function LeavePage() {
           <CardDescription>Fill out the form below to submit a leave request.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={applyForLeave} className="space-y-4">
+          <form action={async (formData) => {
+            'use server';
+            await applyForLeave(formData);
+          }} className="space-y-4">
             <div className="space-y-2">
               <label htmlFor="leaveTypeId" className="text-sm font-medium">Leave Type</label>
               <select 

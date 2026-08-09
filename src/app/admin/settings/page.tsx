@@ -5,17 +5,16 @@ import { getOrganizationSettings, updateOrganizationSettings } from '@/actions/s
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { Plus, Trash2, Save, ImageIcon } from 'lucide-react';
-import Image from 'next/image';
 
 export default function AdminSettingsPage() {
   const [isPending, setIsPending] = useState(true);
   const [settings, setSettings] = useState<any>(null);
-  
+
   const [departments, setDepartments] = useState<string[]>([]);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [faviconPreview, setFaviconPreview] = useState<string | null>(null);
+  const [primaryColor, setPrimaryColor] = useState<string>('#0f172a');
 
   const [updateState, formAction, isUpdating] = useActionState(updateOrganizationSettings, undefined);
 
@@ -26,6 +25,13 @@ export default function AdminSettingsPage() {
       setDepartments(data.departments || []);
       setLogoPreview(data.logoBase64);
       setFaviconPreview(data.faviconBase64);
+      
+      let color = data.primaryColor;
+      if (color === '0.205 0 0' || color?.startsWith('oklch') || !color) {
+        color = '#0f172a';
+      }
+      setPrimaryColor(color);
+
       setIsPending(false);
     }
     loadSettings();
@@ -66,7 +72,7 @@ export default function AdminSettingsPage() {
   if (isPending) return <div className="p-8">Loading settings...</div>;
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
+    <div className="flex flex-col gap-6 h-full w-full p-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Organization Settings</h1>
         <p className="text-muted-foreground mt-1">Customize the branding and structure of your HRM platform.</p>
@@ -74,7 +80,7 @@ export default function AdminSettingsPage() {
 
       <form action={formAction}>
         <div className="grid gap-6">
-          
+
           <Card>
             <CardHeader>
               <CardTitle>Branding & Identity</CardTitle>
@@ -88,11 +94,12 @@ export default function AdminSettingsPage() {
               <div className="grid gap-2">
                 <label htmlFor="primaryColor" className="text-sm font-medium">Primary Theme Color</label>
                 <div className="flex gap-2 items-center">
-                  <Input 
-                    id="primaryColor" 
-                    name="primaryColor" 
-                    type="color" 
-                    defaultValue={(settings.primaryColor === '0.205 0 0' || settings.primaryColor.startsWith('oklch')) ? '#0f172a' : settings.primaryColor}
+                  <Input
+                    id="primaryColor"
+                    name="primaryColor"
+                    type="color"
+                    value={primaryColor}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
                     className="w-16 p-1 h-10 cursor-pointer"
                   />
                   <span className="text-sm text-muted-foreground">Used for buttons, links, and accents.</span>
@@ -139,20 +146,20 @@ export default function AdminSettingsPage() {
             </CardHeader>
             <CardContent className="grid gap-4">
               <input type="hidden" name="departments" value={JSON.stringify(departments)} />
-              
+
               {departments.map((dept, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <Input 
-                    value={dept} 
-                    onChange={(e) => updateDepartment(idx, e.target.value)} 
-                    placeholder="Department Name" 
+                  <Input
+                    value={dept}
+                    onChange={(e) => updateDepartment(idx, e.target.value)}
+                    placeholder="Department Name"
                   />
                   <Button type="button" variant="ghost" size="icon" onClick={() => removeDepartment(idx)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               ))}
-              
+
               <Button type="button" variant="outline" className="w-fit mt-2" onClick={addDepartment}>
                 <Plus className="h-4 w-4 mr-2" /> Add Department
               </Button>

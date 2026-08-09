@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export default function AdminDashboardPage() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 h-full w-full p-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Admin Overview</h1>
         <p className="text-muted-foreground mt-1">Manage employees, review leave requests, and track attendance.</p>

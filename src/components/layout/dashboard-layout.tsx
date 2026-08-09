@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { LayoutDashboard, Users, Calendar, Clock, FileText, Settings, LogOut, ChevronUp } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, Clock, FileText, Settings, LogOut, ChevronUp, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/actions/auth";
 
@@ -25,18 +25,21 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
   role?: "admin" | "employee";
   settings?: any;
+  user?: { name: string, email: string, initials: string };
 }
 
-export function DashboardLayout({ children, role = "employee", settings }: DashboardLayoutProps) {
+export function DashboardLayout({ children, role = "employee", settings, user }: DashboardLayoutProps) {
   const isAdmin = role === "admin";
   
   const navItems = isAdmin ? [
     { title: "Dashboard", icon: LayoutDashboard, url: "/admin/dashboard" },
     { title: "Employees", icon: Users, url: "/admin/employees" },
     { title: "Attendance", icon: Clock, url: "/admin/attendance" },
+    { title: "Live Attendance", icon: Clock, url: "/admin/attendance/live" },
     { title: "Leave Requests", icon: Calendar, url: "/admin/leave" },
     { title: "Payroll", icon: FileText, url: "/admin/payroll" },
     { title: "Settings", icon: Settings, url: "/admin/settings" },
+    { title: "Attendance Settings", icon: Settings2, url: "/admin/settings/attendance" },
   ] : [
     { title: "Dashboard", icon: LayoutDashboard, url: "/dashboard" },
     { title: "My Attendance", icon: Clock, url: "/my-attendance" },
@@ -81,11 +84,11 @@ export function DashboardLayout({ children, role = "employee", settings }: Dashb
                     <div className="flex items-center gap-2">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src="" />
-                        <AvatarFallback>JD</AvatarFallback>
+                        <AvatarFallback>{user?.initials || 'U'}</AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col items-start text-sm">
-                        <span className="font-medium">John Doe</span>
-                        <span className="text-xs text-muted-foreground">{isAdmin ? 'Admin' : 'Employee'}</span>
+                        <span className="font-medium truncate max-w-[120px]">{user?.name || 'User'}</span>
+                        <span className="text-xs text-muted-foreground truncate">{user?.email || (isAdmin ? 'Admin' : 'Employee')}</span>
                       </div>
                     </div>
                     <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -114,8 +117,8 @@ export function DashboardLayout({ children, role = "employee", settings }: Dashb
             {/* Header Right Content */}
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-6 md:p-8">
-          <div className="mx-auto max-w-5xl">
+        <div className="flex-1 overflow-auto">
+          <div className="w-full h-full">
             {children}
           </div>
         </div>
