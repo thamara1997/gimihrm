@@ -11,13 +11,17 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarTrigger,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { LayoutDashboard, Users, Calendar, Clock, FileText, Settings, LogOut, ChevronUp, Settings2 } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, Clock, FileText, Settings, LogOut, ChevronUp, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/actions/auth";
 
@@ -33,18 +37,46 @@ export function DashboardLayout({ children, role = "employee", settings, user }:
   
   const navItems = isAdmin ? [
     { title: "Dashboard", icon: LayoutDashboard, url: "/admin/dashboard" },
-    { title: "Employees", icon: Users, url: "/admin/employees" },
-    { title: "Attendance", icon: Clock, url: "/admin/attendance" },
-    { title: "Live Attendance", icon: Clock, url: "/admin/attendance/live" },
-    { title: "Leave Requests", icon: Calendar, url: "/admin/leave" },
-    { title: "Payroll", icon: FileText, url: "/admin/payroll" },
-    { title: "Settings", icon: Settings, url: "/admin/settings" },
-    { title: "Attendance Settings", icon: Settings2, url: "/admin/settings/attendance" },
+    { 
+      title: "Employees", 
+      icon: Users,
+      items: [
+        { title: "Employee Types", url: "/admin/employees/types" },
+        { title: "Employees", url: "/admin/employees" },
+      ]
+    },
+    { 
+      title: "Leave", 
+      icon: Calendar,
+      items: [
+        { title: "Leave Requests", url: "/admin/leave" },
+        { title: "Leave Configs", url: "/admin/settings/leave" },
+      ]
+    },
+    { 
+      title: "Attendance", 
+      icon: Clock,
+      items: [
+        { title: "Attendance Log", url: "/admin/attendance" },
+        { title: "Live Attendance", url: "/admin/attendance/live" },
+        { title: "Attendance Settings", url: "/admin/settings/attendance" },
+      ]
+    },
+    { 
+      title: "Payroll", 
+      icon: FileText,
+      items: [
+        { title: "Payroll Configs", url: "/admin/settings/payroll" },
+        { title: "Paysheets", url: "/admin/payroll" },
+        { title: "Payroll Logs", url: "/admin/payroll/logs" },
+      ]
+    },
+    { title: "System Settings", icon: Settings, url: "/admin/settings" },
   ] : [
     { title: "Dashboard", icon: LayoutDashboard, url: "/dashboard" },
-    { title: "My Attendance", icon: Clock, url: "/my-attendance" },
-    { title: "My Leave", icon: Calendar, url: "/my-leave" },
-    { title: "My Payslips", icon: FileText, url: "/my-payslips" },
+    { title: "My Attendance", icon: Clock, url: "/attendance" },
+    { title: "My Leave", icon: Calendar, url: "/leave" },
+    { title: "My Payslips", icon: FileText, url: "/payslips" },
   ];
 
   return (
@@ -64,12 +96,41 @@ export function DashboardLayout({ children, role = "employee", settings, user }:
             <SidebarGroupContent>
               <SidebarMenu>
                 {navItems.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton render={<Link href={item.url} />}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  item.items ? (
+                    <Collapsible key={item.title} className="group/collapsible">
+                      <SidebarMenuItem>
+                        <CollapsibleTrigger
+                          render={
+                            <SidebarMenuButton>
+                              <div className="flex flex-1 items-center gap-2 overflow-hidden">
+                                <item.icon className="h-4 w-4 shrink-0" />
+                                <span className="truncate">{item.title}</span>
+                              </div>
+                              <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                            </SidebarMenuButton>
+                          }
+                        />
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {item.items.map((subItem) => (
+                              <SidebarMenuSubItem key={subItem.title}>
+                                <SidebarMenuSubButton render={<Link href={subItem.url} />}>
+                                  <span>{subItem.title}</span>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            ))}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </SidebarMenuItem>
+                    </Collapsible>
+                  ) : (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton render={<Link href={item.url!} />}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>

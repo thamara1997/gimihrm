@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/db';
-import { users, employees, passwordResetTokens } from '@/db/schema';
+import { users, employees, passwordResetTokens, employmentTypes } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
@@ -17,7 +17,8 @@ export async function getEmployees() {
         lastName: employees.lastName,
         designation: employees.designation,
         department: employees.department,
-        employmentType: employees.employmentType,
+        employmentTypeId: employees.employmentTypeId,
+        employmentTypeName: employmentTypes.name,
         dateJoined: employees.dateJoined,
         email: users.email,
         role: users.role,
@@ -25,6 +26,7 @@ export async function getEmployees() {
       })
       .from(employees)
       .innerJoin(users, eq(employees.userId, users.id))
+      .leftJoin(employmentTypes, eq(employees.employmentTypeId, employmentTypes.id))
       .orderBy(desc(employees.createdAt));
       
     return allEmployees;
@@ -42,7 +44,7 @@ export async function saveEmployee(prevState: any, formData: FormData) {
     const email = formData.get('email') as string;
     const designation = formData.get('designation') as string;
     const department = formData.get('department') as string;
-    const employmentType = formData.get('employmentType') as 'full_time' | 'part_time' | 'contract' | 'intern';
+    const employmentTypeId = formData.get('employmentTypeId') as string;
     const role = formData.get('role') as 'admin' | 'hr' | 'employee';
     const managerId = formData.get('managerId') as string;
     
@@ -58,7 +60,7 @@ export async function saveEmployee(prevState: any, formData: FormData) {
           lastName,
           designation,
           department,
-          employmentType: employmentType || 'full_time',
+          employmentTypeId: employmentTypeId || null,
           managerId: managerId || null,
         })
         .where(eq(employees.id, employeeId));
@@ -88,7 +90,7 @@ export async function saveEmployee(prevState: any, formData: FormData) {
         lastName,
         designation,
         department,
-        employmentType: employmentType || 'full_time',
+        employmentTypeId: employmentTypeId || null,
         dateJoined: new Date().toISOString().split('T')[0],
         managerId: managerId || null,
       });

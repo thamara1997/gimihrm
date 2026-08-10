@@ -48,11 +48,12 @@ async function main() {
   });
 
   // Create Leave Types
-  await db.insert(schema.leaveTypes).values([
-    { name: 'Annual Leave', defaultDays: 14, description: 'Standard annual leave' },
-    { name: 'Casual Leave', defaultDays: 7, description: 'Casual or personal leave' },
-    { name: 'Sick Leave', defaultDays: 7, description: 'Medical or sick leave' },
-  ]);
+  const leaveTypesToInsert = [
+      { name: 'Annual Leave', code: 'ANN', description: 'Paid annual leave' },
+      { name: 'Sick Leave', code: 'SIC', description: 'Paid sick leave', requiresDocument: true },
+      { name: 'Casual Leave', code: 'CAS', description: 'Paid casual leave' }
+    ];
+  await db.insert(schema.leaveTypes).values(leaveTypesToInsert);
 
   console.log('Seeding complete! You can log in with admin@hrm.com / password123 or employee@hrm.com / password123');
 }

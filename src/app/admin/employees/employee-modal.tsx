@@ -12,13 +12,15 @@ export function EmployeeModal({
   onClose, 
   employee,
   managers,
-  departments
+  departments,
+  employmentTypes
 }: { 
   isOpen: boolean, 
   onClose: () => void, 
   employee?: any,
   managers: any[],
-  departments: string[]
+  departments: string[],
+  employmentTypes: any[]
 }) {
   const isEditing = !!employee;
   const [saveState, formAction, isPending] = useActionState(saveEmployee, undefined);
@@ -117,17 +119,18 @@ export function EmployeeModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="employmentType">Employment Type</Label>
+                <Label htmlFor="employmentTypeId">Employment Type</Label>
                 <select 
-                  id="employmentType" 
-                  name="employmentType"
-                  defaultValue={employee?.employmentType || 'full_time'}
+                  id="employmentTypeId" 
+                  name="employmentTypeId"
+                  defaultValue={employee?.employmentTypeId || ''}
                   className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  required
                 >
-                  <option value="full_time">Full Time</option>
-                  <option value="part_time">Part Time</option>
-                  <option value="contract">Contract</option>
-                  <option value="intern">Intern</option>
+                  <option value="" disabled>Select Type</option>
+                  {employmentTypes.map(t => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
                 </select>
               </div>
               <div className="grid gap-2">

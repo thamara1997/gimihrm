@@ -24,10 +24,10 @@ export default async function AdminAttendancePage() {
 
   const getSourceIcon = (source: string | null) => {
     switch (source) {
-      case 'biometric': return <Fingerprint className="h-4 w-4 text-blue-500" title="Biometric Device" />;
-      case 'kiosk': return <Tablet className="h-4 w-4 text-purple-500" title="Office Kiosk" />;
-      case 'app': return <Smartphone className="h-4 w-4 text-green-500" title="Mobile App" />;
-      default: return <User className="h-4 w-4 text-gray-500" title="Admin/Manual" />;
+      case 'biometric': return <Fingerprint className="h-4 w-4 text-blue-500" />;
+      case 'kiosk': return <Tablet className="h-4 w-4 text-purple-500" />;
+      case 'app': return <Smartphone className="h-4 w-4 text-green-500" />;
+      default: return <User className="h-4 w-4 text-gray-500" />;
     }
   };
 

@@ -10,7 +10,7 @@ import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
 import { EmployeeModal } from './employee-modal';
 import { deleteEmployee } from '@/actions/employees';
 
-export function EmployeeList({ employees, managers, departments }: { employees: any[], managers: any[], departments: string[] }) {
+export function EmployeeList({ employees, managers, departments, employmentTypes }: { employees: any[], managers: any[], departments: string[], employmentTypes: any[] }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<any>(null);
@@ -99,8 +99,8 @@ export function EmployeeList({ employees, managers, departments }: { employees: 
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="capitalize">
-                      {emp.employmentType.replace('_', ' ')}
+                    <Badge variant="outline">
+                      {emp.employmentTypeName || 'Not Set'}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
@@ -126,6 +126,7 @@ export function EmployeeList({ employees, managers, departments }: { employees: 
         employee={editingEmployee}
         managers={managers}
         departments={departments}
+        employmentTypes={employmentTypes}
       />
 
       <Dialog open={!!deletingEmployee} onOpenChange={(open) => !open && setDeletingEmployee(null)}>

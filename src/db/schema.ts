@@ -5,13 +5,20 @@ import { relations } from 'drizzle-orm';
 export const roleEnum = pgEnum('role', ['admin', 'hr', 'employee']);
 export const attendanceStatusEnum = pgEnum('attendance_status', ['present', 'absent', 'late', 'half_day', 'short_leave']);
 export const leaveStatusEnum = pgEnum('leave_status', ['pending', 'approved', 'rejected']);
-export const employmentTypeEnum = pgEnum('employment_type', ['full_time', 'part_time', 'contract', 'intern']);
 
 // Phase 3 Enums
 export const attendanceSourceEnum = pgEnum('attendance_source', ['biometric', 'kiosk', 'app', 'admin']);
 export const biometricVendorEnum = pgEnum('biometric_vendor', ['hikvision', 'zkteco', 'essl', 'suprema', 'other']);
 export const connectionModeEnum = pgEnum('connection_mode', ['pull', 'push']);
 export const checkInMethodEnum = pgEnum('check_in_method', ['qr', 'pin', 'tap']);
+
+// Unused but kept to prevent Drizzle migration prompts
+export const employmentTypeEnum = pgEnum('employment_type', ['full_time', 'part_time', 'contract', 'intern']);
+
+// Phase 4 Enums
+export const durationEnum = pgEnum('duration_type', ['full_day', 'half_day', 'hours']);
+export const holidayTypeEnum = pgEnum('holiday_type', ['public', 'poya', 'mercantile']);
+export const accrualTypeEnum = pgEnum('accrual_type', ['fixed_yearly', 'monthly_accrual']);
 
 // Core Auth / Users Table
 export const users = pgTable('users', {
@@ -20,6 +27,13 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   role: roleEnum('role').default('employee').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Phase 4: Employment Types
+export const employmentTypes = pgTable('employment_types', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(), // e.g. 'Permanent', 'Probationary', 'Contract'
+  isProbationary: boolean('is_probationary').default(false).notNull(),
 });
 
 // Employee Profile Table
@@ -31,6 +45,7 @@ export const employees = pgTable('employees', {
   designation: text('designation'),
   department: text('department'),
   employmentType: employmentTypeEnum('employment_type').default('full_time'),
+  employmentTypeId: uuid('employment_type_id').references(() => employmentTypes.id),
   managerId: uuid('manager_id').references((): any => employees.id),
   dateJoined: date('date_joined'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -52,34 +67,65 @@ export const attendanceRecords = pgTable('attendance_records', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-// Leave Types (e.g. Annual, Sick, Casual)
+// Phase 4: Leave Types
 export const leaveTypes = pgTable('leave_types', {
   id: uuid('id').primaryKey().defaultRandom(),
-  name: text('name').notNull(),
-  defaultDays: integer('default_days').notNull(),
+  name: text('name').notNull(), // Annual, Casual, Medical
+  code: text('code').default('UNKNOWN').notNull(), // ANN, CAS, MED
+  defaultDays: integer('default_days').default(0).notNull(),
+  requiresDocument: boolean('requires_document').default(false).notNull(),
+  countsAsPaid: boolean('counts_as_paid').default(true).notNull(),
   description: text('description'),
 });
 
-// Leave Balances per employee
-export const leaveBalances = pgTable('leave_balances', {
+// Phase 4: Leave Policies
+export const leavePolicies = pgTable('leave_policies', {
   id: uuid('id').primaryKey().defaultRandom(),
-  employeeId: uuid('employee_id').references(() => employees.id).notNull(),
-  leaveTypeId: uuid('leave_type_id').references(() => leaveTypes.id).notNull(),
-  balance: integer('balance').notNull(), 
-  year: integer('year').notNull(), // e.g. 2026
+  employmentTypeId: uuid('employment_type_id').references(() => employmentTypes.id, { onDelete: 'cascade' }).notNull(),
+  leaveTypeId: uuid('leave_type_id').references(() => leaveTypes.id, { onDelete: 'cascade' }).notNull(),
+  accrualType: accrualTypeEnum('accrual_type').notNull(),
+  amount: doublePrecision('amount').notNull(), // Days per year/month
+  carryForwardAllowed: boolean('carry_forward_allowed').default(false).notNull(),
+  maxCarryForward: doublePrecision('max_carry_forward').default(0).notNull(),
+  forfeitsOnTypeChange: boolean('forfeits_on_type_change').default(false).notNull(),
 });
 
-// Leave Requests
+// Phase 4: Leave Balances per employee
+export const leaveBalances = pgTable('leave_balances', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  employeeId: uuid('employee_id').references(() => employees.id, { onDelete: 'cascade' }).notNull(),
+  leaveTypeId: uuid('leave_type_id').references(() => leaveTypes.id, { onDelete: 'cascade' }).notNull(),
+  year: integer('year').notNull(), // e.g. 2026
+  balance: integer('balance').default(0).notNull(), 
+  allocated: doublePrecision('allocated').default(0).notNull(),
+  used: doublePrecision('used').default(0).notNull(),
+  carriedForward: doublePrecision('carried_forward').default(0).notNull(),
+});
+
+// Phase 4: Leave Requests
 export const leaveRequests = pgTable('leave_requests', {
   id: uuid('id').primaryKey().defaultRandom(),
-  employeeId: uuid('employee_id').references(() => employees.id).notNull(),
-  leaveTypeId: uuid('leave_type_id').references(() => leaveTypes.id).notNull(),
+  employeeId: uuid('employee_id').references(() => employees.id, { onDelete: 'cascade' }).notNull(),
+  leaveTypeId: uuid('leave_type_id').references(() => leaveTypes.id, { onDelete: 'cascade' }).notNull(),
   startDate: date('start_date').notNull(),
   endDate: date('end_date').notNull(),
+  durationType: durationEnum('duration_type').default('full_day').notNull(),
+  hours: doublePrecision('hours'), // For short leave
   reason: text('reason').notNull(),
+  attachmentUrl: text('attachment_url'),
   status: leaveStatusEnum('status').default('pending').notNull(),
   managerComment: text('manager_comment'),
+  approverId: uuid('approver_id').references((): any => employees.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Phase 4: Holiday Calendar
+export const holidayCalendar = pgTable('holiday_calendar', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  date: date('date').notNull(),
+  name: text('name').notNull(),
+  type: holidayTypeEnum('type').notNull(),
+  optional: boolean('optional').default(false).notNull(),
 });
 
 // Password Reset Tokens
@@ -178,6 +224,10 @@ export const employeesRelations = relations(employees, ({ one, many }) => ({
     fields: [employees.userId],
     references: [users.id],
   }),
+  employmentType: one(employmentTypes, {
+    fields: [employees.employmentTypeId],
+    references: [employmentTypes.id],
+  }),
   manager: one(employees, {
     fields: [employees.managerId],
     references: [employees.id],
@@ -189,4 +239,26 @@ export const employeesRelations = relations(employees, ({ one, many }) => ({
   leaveBalances: many(leaveBalances),
   shifts: many(employeeShifts),
   shortLeaves: many(shortLeaveRequests),
+}));
+
+export const employmentTypesRelations = relations(employmentTypes, ({ many }) => ({
+  employees: many(employees),
+  leavePolicies: many(leavePolicies),
+}));
+
+export const leaveTypesRelations = relations(leaveTypes, ({ many }) => ({
+  leavePolicies: many(leavePolicies),
+  leaveBalances: many(leaveBalances),
+  leaveRequests: many(leaveRequests),
+}));
+
+export const leavePoliciesRelations = relations(leavePolicies, ({ one }) => ({
+  employmentType: one(employmentTypes, {
+    fields: [leavePolicies.employmentTypeId],
+    references: [employmentTypes.id],
+  }),
+  leaveType: one(leaveTypes, {
+    fields: [leavePolicies.leaveTypeId],
+    references: [leaveTypes.id],
+  }),
 }));

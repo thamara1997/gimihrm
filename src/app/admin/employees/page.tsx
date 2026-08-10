@@ -1,11 +1,13 @@
 import { getEmployees, getManagers } from '@/actions/employees';
 import { getOrganizationSettings } from '@/actions/settings';
+import { getEmploymentTypes } from '@/actions/leave-settings';
 import { EmployeeList } from './employee-list';
 
 export default async function AdminEmployeesPage() {
   const employees = await getEmployees();
   const managers = await getManagers();
   const settings = await getOrganizationSettings();
+  const empTypes = await getEmploymentTypes();
 
   return (
     <div className="flex flex-col gap-6 h-full w-full p-6">
@@ -20,6 +22,7 @@ export default async function AdminEmployeesPage() {
         employees={employees} 
         managers={managers} 
         departments={settings.departments || []} 
+        employmentTypes={empTypes}
       />
     </div>
   );
