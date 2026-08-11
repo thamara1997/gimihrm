@@ -2,26 +2,49 @@ import { AttendanceProviderAdapter, NormalizedAttendanceEvent } from './types';
 
 export class HikvisionAdapter implements AttendanceProviderAdapter {
   async normalize(payload: any): Promise<NormalizedAttendanceEvent[]> {
-    // Expected payload: ISAPI JSON format from Hikvision Access Control
-    // Example: { AcsEvent: { InfoList: [{ employeeNoString: "EMP-01", time: "2023-10-27T08:30:00+08:00", attendanceStatus: "checkIn" }] } }
-    
-    if (!payload?.AcsEvent?.InfoList) {
-      return [];
-    }
+    // Hikvision ISAPI events can arrive as:
+    // 1. { AcsEvent: { InfoList: [...] } }
+    // 2. { AccessControlEvent: { employeeNoString: '...', time: '...', type: '...' } }
+    // 3. Array of raw ISAPI event objects
 
     const events: NormalizedAttendanceEvent[] = [];
-    const infoList = payload.AcsEvent.InfoList;
+    const deviceId = payload?.deviceId || payload?.sourceDeviceId;
 
-    for (const info of infoList) {
-      // Basic normalization logic (very simplified for the prototype)
-      const type = (info.attendanceStatus?.toLowerCase().includes('out') || info.attendanceStatus === 'checkOut') ? 'check_out' : 'check_in';
+    let rawList: any[] = [];
+
+    if (Array.isArray(payload)) {
+      rawList = payload;
+    } else if (payload?.AcsEvent?.InfoList && Array.isArray(payload.AcsEvent.InfoList)) {
+      rawList = payload.AcsEvent.InfoList;
+    } else if (payload?.AcsEvent) {
+      rawList = [payload.AcsEvent];
+    } else if (payload?.AccessControlEvent) {
+      rawList = [payload.AccessControlEvent];
+    } else if (payload?.employeeNoString || payload?.employeeId || payload?.cardNo) {
+      rawList = [payload];
+    }
+
+    for (const item of rawList) {
+      const empId = item.employeeNoString || item.employeeId || item.employeeNo || item.cardNo;
+      if (!empId) continue;
+
+      const rawTime = item.time || item.timestamp || item.eventTime;
+      const parsedDate = rawTime ? new Date(rawTime) : new Date();
+
+      // Determine punch type
+      let type: 'check_in' | 'check_out' = 'check_in';
+      const statusStr = String(item.attendanceStatus || item.type || item.eventType || item.direction || '').toLowerCase();
       
+      if (statusStr.includes('out') || statusStr === 'checkout' || item.type === 2) {
+        type = 'check_out';
+      }
+
       events.push({
-        employeeId: info.employeeNoString, // In reality, we'd lookup DB to map Hikvision ID to our UUID
-        timestamp: new Date(info.time),
+        employeeId: String(empId),
+        timestamp: isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
         type,
         source: 'biometric',
-        sourceDeviceId: payload.deviceId, // Passed from the sync agent
+        sourceDeviceId: deviceId,
       });
     }
 

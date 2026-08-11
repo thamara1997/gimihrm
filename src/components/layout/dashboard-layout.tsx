@@ -57,8 +57,7 @@ export function DashboardLayout({ children, role = "employee", settings, user }:
       title: "Attendance", 
       icon: Clock,
       items: [
-        { title: "Attendance Log", url: "/admin/attendance" },
-        { title: "Live Attendance", url: "/admin/attendance/live" },
+        { title: "Live Attendance", url: "/admin/attendance" },
         { title: "Attendance Settings", url: "/admin/settings/attendance" },
       ]
     },

@@ -83,12 +83,32 @@ export function EmployeeModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" name="firstName" defaultValue={employee?.firstName} required />
+                <Input id="firstName" name="firstName" placeholder="Darshana" defaultValue={employee?.firstName} required />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" name="lastName" defaultValue={employee?.lastName} required />
+                <Input id="lastName" name="lastName" placeholder="Hapangama" defaultValue={employee?.lastName} required />
               </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="fullName">Full Name (Official Legal Name)</Label>
+              <Input
+                id="fullName"
+                name="fullName"
+                placeholder="e.g. Hapangamage Darshana Thamara Hapangama"
+                defaultValue={employee?.fullName || ''}
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="nameWithInitials">Name With Initials (Display Name)</Label>
+              <Input
+                id="nameWithInitials"
+                name="nameWithInitials"
+                placeholder="e.g. H.D.T. Hapangama"
+                defaultValue={employee?.nameWithInitials || ''}
+              />
             </div>
 
             <div className="grid gap-2">
@@ -161,6 +181,19 @@ export function EmployeeModal({
                   <option key={m.id} value={m.id}>{m.firstName} {m.lastName}</option>
                 ))}
               </select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="biometricEmpId">Hikvision / Biometric Hardware ID</Label>
+              <Input
+                id="biometricEmpId"
+                name="biometricEmpId"
+                placeholder="e.g. 01, 02, 03..."
+                defaultValue={employee?.biometricEmpId || ''}
+              />
+              <p className="text-xs text-muted-foreground">
+                Matches the Employee ID on your Hikvision terminal (e.g. 01, 02, 05).
+              </p>
             </div>
 
             <div className="flex justify-end gap-2 mt-4">

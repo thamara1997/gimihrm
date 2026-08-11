@@ -15,8 +15,11 @@ export async function getEmployees() {
         userId: employees.userId,
         firstName: employees.firstName,
         lastName: employees.lastName,
+        fullName: employees.fullName,
+        nameWithInitials: employees.nameWithInitials,
         designation: employees.designation,
         department: employees.department,
+        biometricEmpId: employees.biometricEmpId,
         employmentTypeId: employees.employmentTypeId,
         employmentTypeName: employmentTypes.name,
         dateJoined: employees.dateJoined,
@@ -41,9 +44,12 @@ export async function saveEmployee(prevState: any, formData: FormData) {
     const employeeId = formData.get('employeeId') as string | null;
     const firstName = formData.get('firstName') as string;
     const lastName = formData.get('lastName') as string;
+    const fullName = formData.get('fullName') as string;
+    const nameWithInitials = formData.get('nameWithInitials') as string;
     const email = formData.get('email') as string;
     const designation = formData.get('designation') as string;
     const department = formData.get('department') as string;
+    const biometricEmpId = formData.get('biometricEmpId') as string;
     const employmentTypeId = formData.get('employmentTypeId') as string;
     const role = formData.get('role') as 'admin' | 'hr' | 'employee';
     const managerId = formData.get('managerId') as string;
@@ -58,8 +64,11 @@ export async function saveEmployee(prevState: any, formData: FormData) {
         .set({
           firstName,
           lastName,
+          fullName: fullName || `${firstName} ${lastName}`,
+          nameWithInitials: nameWithInitials || `${firstName.charAt(0)}.${lastName}`,
           designation,
           department,
+          biometricEmpId: biometricEmpId || null,
           employmentTypeId: employmentTypeId || null,
           managerId: managerId || null,
         })
@@ -88,8 +97,11 @@ export async function saveEmployee(prevState: any, formData: FormData) {
         userId: newUser.id,
         firstName,
         lastName,
+        fullName: fullName || `${firstName} ${lastName}`,
+        nameWithInitials: nameWithInitials || `${firstName.charAt(0)}.${lastName}`,
         designation,
         department,
+        biometricEmpId: biometricEmpId || null,
         employmentTypeId: employmentTypeId || null,
         dateJoined: new Date().toISOString().split('T')[0],
         managerId: managerId || null,

@@ -9,8 +9,9 @@ export const leaveStatusEnum = pgEnum('leave_status', ['pending', 'approved', 'r
 // Phase 3 Enums
 export const attendanceSourceEnum = pgEnum('attendance_source', ['biometric', 'kiosk', 'app', 'admin']);
 export const biometricVendorEnum = pgEnum('biometric_vendor', ['hikvision', 'zkteco', 'essl', 'suprema', 'other']);
-export const connectionModeEnum = pgEnum('connection_mode', ['pull', 'push']);
+export const connectionModeEnum = pgEnum('connection_mode', ['poll', 'live_stream', 'push', 'pull']);
 export const checkInMethodEnum = pgEnum('check_in_method', ['qr', 'pin', 'tap']);
+export const deviceStatusEnum = pgEnum('device_status', ['active', 'offline', 'error']);
 
 // Unused but kept to prevent Drizzle migration prompts
 export const employmentTypeEnum = pgEnum('employment_type', ['full_time', 'part_time', 'contract', 'intern']);
@@ -42,8 +43,11 @@ export const employees = pgTable('employees', {
   userId: uuid('user_id').references(() => users.id).notNull().unique(),
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
+  fullName: text('full_name'), // e.g. Hapangamage Darshana Thamara Hapangama
+  nameWithInitials: text('name_with_initials'), // e.g. H.D.T. Hapangama
   designation: text('designation'),
   department: text('department'),
+  biometricEmpId: text('biometric_emp_id'), // Hikvision / Biometric hardware Employee ID (e.g. "01", "02")
   employmentType: employmentTypeEnum('employment_type').default('full_time'),
   employmentTypeId: uuid('employment_type_id').references(() => employmentTypes.id),
   managerId: uuid('manager_id').references((): any => employees.id),
@@ -152,7 +156,7 @@ export const shifts = pgTable('shifts', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
   startTime: text('start_time').notNull(), // e.g. "09:00"
-  endTime: text('end_time').notNull(),
+  endTime: text('end_time').notNull(), // e.g. "18:00"
   graceMinutes: integer('grace_minutes').notNull().default(15),
 });
 
@@ -166,18 +170,23 @@ export const employeeShifts = pgTable('employee_shifts', {
 
 export const attendanceSettings = pgTable('attendance_settings', {
   id: uuid('id').primaryKey().defaultRandom(),
-  enabledMethods: jsonb('enabled_methods').default('["app"]'),
-  defaultGeofenceRadiusM: integer('default_geofence_radius_m').default(50),
+  enabledMethods: jsonb('enabled_methods').default('["biometric", "app", "kiosk"]'),
+  defaultGeofenceRadiusM: integer('default_geofence_radius_m').default(2000),
 });
 
 export const biometricDevices = pgTable('biometric_devices', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
-  vendor: biometricVendorEnum('vendor').notNull(),
-  connectionMode: connectionModeEnum('connection_mode').notNull(),
+  vendor: biometricVendorEnum('vendor').notNull().default('hikvision'),
+  connectionMode: connectionModeEnum('connection_mode').notNull().default('poll'),
   host: text('host'),
-  port: integer('port'),
-  syncToken: text('sync_token'),
+  port: integer('port').default(80),
+  username: text('username'),
+  passwordEncrypted: text('password_encrypted'),
+  pollIntervalSeconds: integer('poll_interval_seconds').notNull().default(300),
+  syncToken: text('sync_token').notNull(),
+  webhookToken: text('webhook_token'),
+  status: deviceStatusEnum('status').notNull().default('active'),
   lastSyncedAt: timestamp('last_synced_at'),
   isActive: boolean('is_active').default(true),
 });
@@ -187,7 +196,7 @@ export const officeLocations = pgTable('office_locations', {
   name: text('name').notNull(),
   latitude: doublePrecision('latitude').notNull(),
   longitude: doublePrecision('longitude').notNull(),
-  radiusMeters: integer('radius_meters').notNull().default(50),
+  radiusMeters: integer('radius_meters').notNull().default(2000),
 });
 
 export const kiosks = pgTable('kiosks', {
@@ -195,6 +204,7 @@ export const kiosks = pgTable('kiosks', {
   name: text('name').notNull(),
   officeLocationId: uuid('office_location_id').references(() => officeLocations.id).notNull(),
   deviceToken: text('device_token').unique().notNull(),
+  pairingCode: text('pairing_code'),
   checkInMethod: checkInMethodEnum('check_in_method').notNull().default('pin'),
   isActive: boolean('is_active').default(true),
 });

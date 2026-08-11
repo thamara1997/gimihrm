@@ -70,6 +70,7 @@ export function EmployeeList({ employees, managers, departments, employmentTypes
               <TableHead>Name</TableHead>
               <TableHead>Designation</TableHead>
               <TableHead>Department</TableHead>
+              <TableHead>Biometric ID</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -78,7 +79,7 @@ export function EmployeeList({ employees, managers, departments, employmentTypes
           <TableBody>
             {filteredEmployees.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
                   No employees found.
                 </TableCell>
               </TableRow>
@@ -87,12 +88,24 @@ export function EmployeeList({ employees, managers, departments, employmentTypes
                 <TableRow key={emp.id}>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium">{emp.firstName} {emp.lastName}</span>
+                      <span className="font-medium">
+                        {emp.nameWithInitials || emp.fullName || `${emp.firstName} ${emp.lastName}`}
+                      </span>
                       <span className="text-sm text-muted-foreground">{emp.email}</span>
+                      {emp.fullName && emp.nameWithInitials && (
+                        <span className="text-[11px] text-muted-foreground/80 truncate max-w-xs">{emp.fullName}</span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>{emp.designation || '-'}</TableCell>
                   <TableCell>{emp.department || '-'}</TableCell>
+                  <TableCell>
+                    {emp.biometricEmpId ? (
+                      <Badge variant="secondary" className="font-mono">{emp.biometricEmpId}</Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">Unlinked</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={emp.role === 'admin' ? 'default' : emp.role === 'hr' ? 'secondary' : 'outline'}>
                       {emp.role.toUpperCase()}

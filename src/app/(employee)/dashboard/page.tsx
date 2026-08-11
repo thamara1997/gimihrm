@@ -15,6 +15,7 @@ export default async function EmployeeDashboardPage() {
   let hasCheckedOut = false;
   let checkInTime = null;
   let employeeProfile = null;
+  let totalLeaveBalance = 0;
 
   if (session?.user?.employeeId) {
     // Fetch profile
@@ -38,11 +39,9 @@ export default async function EmployeeDashboardPage() {
     
     // Fetch leave balances
     const balances = await syncEmployeeLeaveBalances(session.user.employeeId);
-    let totalBalance = 0;
     balances.forEach((b: any) => {
-      totalBalance += b.balance;
+      totalLeaveBalance += b.balance;
     });
-    employeeProfile.totalLeaveBalance = totalBalance;
   }
 
   // Fetch next holiday
@@ -89,7 +88,7 @@ export default async function EmployeeDashboardPage() {
             <CardTitle className="text-sm font-medium">Leave Balance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{employeeProfile?.totalLeaveBalance !== undefined ? employeeProfile.totalLeaveBalance : '-' } <span className="text-sm font-normal text-muted-foreground">Days</span></div>
+            <div className="text-2xl font-bold">{totalLeaveBalance} <span className="text-sm font-normal text-muted-foreground">Days</span></div>
             <p className="text-xs text-muted-foreground mt-1">Available for use</p>
           </CardContent>
         </Card>
