@@ -58,6 +58,7 @@ interface Props {
   shortLeaves: ShortLeaveReq[];
   departments: string[];
   employees: { id: string; name: string; department?: string; biometricEmpId?: string }[];
+  biometricDevices?: any[];
 }
 
 export default function AdminAttendanceClient({
@@ -65,11 +66,23 @@ export default function AdminAttendanceClient({
   shortLeaves,
   departments,
   employees,
+  biometricDevices = [],
 }: Props) {
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [selectedSource, setSelectedSource] = useState<string>('all');
   const [selectedDate, setSelectedDate] = useState<string>(''); // empty string = all past & present dates
+
+  // Find offline biometric scanners
+  const offlineDevices = useMemo(() => {
+    const now = Date.now();
+    return biometricDevices.filter((d) => {
+      if (d.status !== 'active') return true;
+      if (!d.lastSyncedAt) return true;
+      const intervalMs = (d.pollIntervalSeconds || 300) * 2 * 1000;
+      return now - new Date(d.lastSyncedAt).getTime() > intervalMs;
+    });
+  }, [biometricDevices]);
 
   // Calculate Monthly Summary per employee
   const summaryData = useMemo(() => {
@@ -256,6 +269,26 @@ export default function AdminAttendanceClient({
           </Button>
         </div>
       </div>
+
+      {/* Offline Scanner Alert Banner */}
+      {offlineDevices.length > 0 && (
+        <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
+            <div>
+              <span className="font-semibold text-sm">
+                Biometric Scanner Alert ({offlineDevices.length} Scanner(s) Quiet/Offline)
+              </span>
+              <p className="text-xs text-amber-800 mt-0.5">
+                {offlineDevices.map((d) => d.name).join(', ')} has not synced recently. Employees can still check in via Office Entrance Kiosk or Mobile App.
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="bg-amber-100 border-amber-300 text-amber-900 shrink-0">
+            Check Scanner Agent
+          </Badge>
+        </div>
+      )}
 
       {/* Manual Punch Form Drawer / Modal */}
       {showManualModal && (

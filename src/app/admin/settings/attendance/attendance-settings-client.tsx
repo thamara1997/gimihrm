@@ -38,6 +38,7 @@ import {
   deleteKiosk,
   createShift,
   assignEmployeeShift,
+  saveWeeklyScheduleSettings,
 } from '@/actions/attendance-settings';
 
 interface Props {
@@ -90,13 +91,51 @@ export default function AttendanceSettingsClient({
 
   // Shift form state
   const [shiftName, setShiftName] = useState('');
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('18:00');
+  const [startTime, setStartTime] = useState('08:00');
+  const [endTime, setEndTime] = useState('17:00');
   const [graceMinutes, setGraceMinutes] = useState('15');
+  const [isOffDay, setIsOffDay] = useState(false);
+
+  // Company Weekly Work Schedule state (Default: Mon-Fri 8-5, Sat 8-3, Sun Off)
+  const [weekdayStart, setWeekdayStart] = useState(settings?.weekdayStartTime || '08:00');
+  const [weekdayEnd, setWeekdayEnd] = useState(settings?.weekdayEndTime || '17:00');
+  const [satStart, setSatStart] = useState(settings?.saturdayStartTime || '08:00');
+  const [satEnd, setSatEnd] = useState(settings?.saturdayEndTime || '15:00');
+  const [satIsOff, setSatIsOff] = useState<boolean>(settings?.saturdayIsOff ?? false);
+  const [sunIsOff, setSunIsOff] = useState<boolean>(settings?.sundayIsOff ?? true);
+  const [defGrace, setDefGrace] = useState<string>(String(settings?.defaultGraceMinutes || 15));
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
 
   // Assign shift state
   const [selectedEmp, setSelectedEmp] = useState(employees[0]?.id || '');
   const [selectedShift, setSelectedShift] = useState(shifts[0]?.id || '');
+  const [assignDays, setAssignDays] = useState<number[]>([1, 2, 3, 4, 5]); // 0=Sun, 1=Mon...
+
+  const toggleAssignDay = (day: number) => {
+    setAssignDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+    );
+  };
+
+  const handleSaveWeeklySchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingSchedule(true);
+    const res = await saveWeeklyScheduleSettings({
+      weekdayStartTime: weekdayStart,
+      weekdayEndTime: weekdayEnd,
+      saturdayStartTime: satStart,
+      saturdayEndTime: satEnd,
+      saturdayIsOff: satIsOff,
+      sundayIsOff: sunIsOff,
+      defaultGraceMinutes: parseInt(defGrace) || 15,
+    });
+    setIsSavingSchedule(false);
+    if (res.success) {
+      alert('Company Weekly Work Schedule saved successfully!');
+    } else {
+      alert(res.error || 'Failed to save schedule');
+    }
+  };
 
   const toggleMethod = (m: string) => {
     setMethods((prev) => (prev.includes(m) ? prev.filter((item) => item !== m) : [...prev, m]));
@@ -208,6 +247,7 @@ export default function AttendanceSettingsClient({
       startTime,
       endTime,
       graceMinutes: parseInt(graceMinutes) || 15,
+      isOffDay,
     });
     if (res.success) {
       setShiftName('');
@@ -217,13 +257,14 @@ export default function AttendanceSettingsClient({
 
   const handleAssignShift = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedEmp || !selectedShift) return alert('Select employee and shift');
+    if (!selectedEmp || !selectedShift) return alert('Select employee and shift template');
+    if (assignDays.length === 0) return alert('Please select at least one day of the week');
     const res = await assignEmployeeShift({
       employeeId: selectedEmp,
       shiftId: selectedShift,
-      daysOfWeek: [1, 2, 3, 4, 5], // Mon-Fri
+      daysOfWeek: assignDays,
     });
-    if (res.success) alert('Shift assigned for Mon-Fri!');
+    if (res.success) alert('Shift pattern assigned to employee successfully!');
   };
 
   const copyToClipboard = (text: string, label: string) => {
@@ -867,15 +908,147 @@ export default function AttendanceSettingsClient({
           </div>
         </TabsContent>
 
-        {/* 5. SHIFTS TAB */}
+        {/* 5. SHIFTS & WEEKLY SCHEDULE TAB */}
         <TabsContent value="shifts" className="mt-6 space-y-6">
+          {/* Card 1: Default Company Weekly Work Schedule */}
+          <Card className="border-primary/20 bg-card">
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Clock className="h-5 w-5 text-primary" /> Default Company Weekly Work Schedule
+              </CardTitle>
+              <CardDescription>
+                Configure working hours for Weekdays, Saturdays, and Rest Days. Applies to all fingerprint scanners & apps.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveWeeklySchedule} className="space-y-6">
+                <div className="grid gap-6 md:grid-cols-3">
+                  {/* Weekday Schedule */}
+                  <div className="border rounded-lg p-4 space-y-3 bg-muted/20">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-sm text-primary">Weekdays (Mon - Fri)</h4>
+                      <Badge variant="default">Working Days</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="wkStart" className="text-xs">Start Time</Label>
+                        <Input
+                          id="wkStart"
+                          type="time"
+                          value={weekdayStart}
+                          onChange={(e) => setWeekdayStart(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="wkEnd" className="text-xs">End Time</Label>
+                        <Input
+                          id="wkEnd"
+                          type="time"
+                          value={weekdayEnd}
+                          onChange={(e) => setWeekdayEnd(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">Standard 8 AM - 5 PM shift.</p>
+                  </div>
+
+                  {/* Saturday Schedule */}
+                  <div className="border rounded-lg p-4 space-y-3 bg-muted/20">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-sm text-primary">Saturday</h4>
+                      <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={satIsOff}
+                          onChange={(e) => setSatIsOff(e.target.checked)}
+                          className="h-3.5 w-3.5"
+                        />
+                        Rest Day
+                      </label>
+                    </div>
+                    {!satIsOff ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <Label htmlFor="satStart" className="text-xs">Start Time</Label>
+                          <Input
+                            id="satStart"
+                            type="time"
+                            value={satStart}
+                            onChange={(e) => setSatStart(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="satEnd" className="text-xs">End Time</Label>
+                          <Input
+                            id="satEnd"
+                            type="time"
+                            value={satEnd}
+                            onChange={(e) => setSatEnd(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-3 text-center text-xs text-muted-foreground border border-dashed rounded">
+                        Saturday marked as Rest Day / OFF
+                      </div>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">Half day 8 AM - 3 PM shift.</p>
+                  </div>
+
+                  {/* Sunday Schedule */}
+                  <div className="border rounded-lg p-4 space-y-3 bg-muted/20">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-sm text-primary">Sunday</h4>
+                      <Badge variant="secondary">Weekend</Badge>
+                    </div>
+                    <div className="flex items-center gap-2 pt-2">
+                      <input
+                        id="sunOff"
+                        type="checkbox"
+                        checked={sunIsOff}
+                        onChange={(e) => setSunIsOff(e.target.checked)}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="sunOff" className="text-sm font-medium cursor-pointer">
+                        Mark Sunday as OFF / Rest Day
+                      </Label>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Punches on Rest Days are recorded without marking late status.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t pt-4">
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
+                    <Label htmlFor="defGrace" className="text-sm shrink-0">Grace Period (Mins):</Label>
+                    <Input
+                      id="defGrace"
+                      type="number"
+                      value={defGrace}
+                      onChange={(e) => setDefGrace(e.target.value)}
+                      className="w-24"
+                    />
+                  </div>
+                  <Button type="submit" disabled={isSavingSchedule} className="w-full sm:w-auto">
+                    {isSavingSchedule ? 'Saving Schedule...' : 'Save Company Weekly Schedule'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
           <div className="grid gap-6 md:grid-cols-2">
-            {/* Create Shift */}
+            {/* Create Custom Shift Template */}
             <Card>
               <CardHeader>
-                <CardTitle>Create Shift Template</CardTitle>
+                <CardTitle>Create Custom Shift Template</CardTitle>
                 <CardDescription>
-                  Define working hours and grace period for attendance status calculation.
+                  Define additional custom shifts (e.g. Night Shift, Part-Time).
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -884,7 +1057,7 @@ export default function AttendanceSettingsClient({
                     <Label htmlFor="sName">Shift Name</Label>
                     <Input
                       id="sName"
-                      placeholder="Regular Shift (9 AM - 6 PM)"
+                      placeholder="e.g. Night Shift / Executive Shift"
                       value={shiftName}
                       onChange={(e) => setShiftName(e.target.value)}
                       required
@@ -930,7 +1103,7 @@ export default function AttendanceSettingsClient({
                 </form>
 
                 <div className="mt-6 space-y-2 border-t pt-4">
-                  <h4 className="font-semibold text-sm">Existing Shift Templates</h4>
+                  <h4 className="font-semibold text-sm">Active Shift Templates</h4>
                   {shifts.map((s) => (
                     <div
                       key={s.id}
@@ -946,11 +1119,11 @@ export default function AttendanceSettingsClient({
               </CardContent>
             </Card>
 
-            {/* Assign Shift */}
+            {/* Assign Custom Shift to Employee */}
             <Card>
               <CardHeader>
-                <CardTitle>Assign Shift to Employee</CardTitle>
-                <CardDescription>Set weekly shift pattern per employee.</CardDescription>
+                <CardTitle>Assign Custom Shift to Employee</CardTitle>
+                <CardDescription>Assign specific shift patterns for particular days.</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleAssignShift} className="space-y-4">
@@ -986,8 +1159,36 @@ export default function AttendanceSettingsClient({
                     </select>
                   </div>
 
-                  <Button type="submit" className="w-full">
-                    Assign Shift (Mon - Fri)
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Apply to Days of Week:</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: 'Sun', day: 0 },
+                        { label: 'Mon', day: 1 },
+                        { label: 'Tue', day: 2 },
+                        { label: 'Wed', day: 3 },
+                        { label: 'Thu', day: 4 },
+                        { label: 'Fri', day: 5 },
+                        { label: 'Sat', day: 6 },
+                      ].map((item) => (
+                        <button
+                          key={item.day}
+                          type="button"
+                          onClick={() => toggleAssignDay(item.day)}
+                          className={`px-3 py-1.5 text-xs font-medium rounded border transition-colors ${
+                            assignDays.includes(item.day)
+                              ? 'bg-primary text-primary-foreground border-primary'
+                              : 'bg-background hover:bg-muted border-input'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button type="submit" className="w-full mt-4">
+                    Assign Shift Pattern
                   </Button>
                 </form>
               </CardContent>

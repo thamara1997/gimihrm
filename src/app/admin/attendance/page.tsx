@@ -1,12 +1,12 @@
 import { db } from '@/db';
-import { attendanceRecords, employees, shortLeaveRequests, organizationSettings } from '@/db/schema';
+import { attendanceRecords, employees, shortLeaveRequests, organizationSettings, biometricDevices } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import AdminAttendanceClient from './admin-attendance-client';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAttendancePage() {
-  const [records, shortLeaves, employeeList, orgSettings] = await Promise.all([
+  const [records, shortLeaves, employeeList, orgSettings, devices] = await Promise.all([
     db
       .select({
         id: attendanceRecords.id,
@@ -59,6 +59,7 @@ export default async function AdminAttendancePage() {
       .from(employees),
 
     db.select().from(organizationSettings).limit(1),
+    db.select().from(biometricDevices),
   ]);
 
   const formattedEmployees = employeeList.map((e) => ({
@@ -76,6 +77,7 @@ export default async function AdminAttendancePage() {
       shortLeaves={shortLeaves as any}
       departments={departments}
       employees={formattedEmployees}
+      biometricDevices={devices as any}
     />
   );
 }

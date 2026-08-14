@@ -14,13 +14,19 @@ export class HikvisionAdapter implements AttendanceProviderAdapter {
 
     if (Array.isArray(payload)) {
       rawList = payload;
-    } else if (payload?.AcsEvent?.InfoList && Array.isArray(payload.AcsEvent.InfoList)) {
+    } else if (Array.isArray(payload?.AcsEvent?.InfoList)) {
       rawList = payload.AcsEvent.InfoList;
+    } else if (Array.isArray(payload?.AcsEventSearch?.InfoList)) {
+      rawList = payload.AcsEventSearch.InfoList;
+    } else if (Array.isArray(payload?.InfoList)) {
+      rawList = payload.InfoList;
+    } else if (Array.isArray(payload?.events)) {
+      rawList = payload.events;
     } else if (payload?.AcsEvent) {
       rawList = [payload.AcsEvent];
     } else if (payload?.AccessControlEvent) {
       rawList = [payload.AccessControlEvent];
-    } else if (payload?.employeeNoString || payload?.employeeId || payload?.cardNo) {
+    } else if (payload?.employeeNoString || payload?.employeeId || payload?.cardNo || payload?.employeeNo) {
       rawList = [payload];
     }
 

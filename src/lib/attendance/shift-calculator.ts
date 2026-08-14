@@ -1,13 +1,14 @@
 import { db } from '@/db';
-import { shifts, employeeShifts } from '@/db/schema';
+import { shifts, employeeShifts, attendanceSettings } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 
 export interface ShiftInfo {
   id: string;
   name: string;
-  startTime: string; // "09:00"
-  endTime: string;   // "18:00"
+  startTime: string; // "08:00"
+  endTime: string;   // "17:00" or "15:00"
   graceMinutes: number;
+  isOffDay?: boolean;
 }
 
 /**
@@ -17,6 +18,10 @@ export function calculatePunchStatus(
   checkInDate: Date,
   shift: ShiftInfo
 ): 'present' | 'late' | 'half_day' {
+  if (shift.isOffDay) {
+    return 'present'; // Punches on Rest Day/Sunday are marked present
+  }
+
   // Extract hours and minutes from shift start
   const [startHours, startMinutes] = shift.startTime.split(':').map(Number);
   
@@ -36,14 +41,18 @@ export function calculatePunchStatus(
 
 /**
  * Retrieves the shift assigned to an employee for a specific day of week (0=Sunday ... 6=Saturday).
- * Returns default 09:00 - 18:00 shift if none explicitly assigned.
+ * Defaults to:
+ * - Weekdays (Mon-Fri): 08:00 - 17:00 (8 AM - 5 PM)
+ * - Saturday: 08:00 - 15:00 (8 AM - 3 PM)
+ * - Sunday: OFF / Rest Day
  */
 export async function getEmployeeShiftForDate(
   employeeId: string,
   date: Date
 ): Promise<ShiftInfo> {
-  const dayOfWeek = date.getDay();
+  const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday ... 6 = Saturday
 
+  // 1. Check explicit employee shift assignment for this day of week
   const assigned = await db
     .select({
       id: shifts.id,
@@ -51,6 +60,7 @@ export async function getEmployeeShiftForDate(
       startTime: shifts.startTime,
       endTime: shifts.endTime,
       graceMinutes: shifts.graceMinutes,
+      isOffDay: shifts.isOffDay,
     })
     .from(employeeShifts)
     .innerJoin(shifts, eq(employeeShifts.shiftId, shifts.id))
@@ -66,24 +76,61 @@ export async function getEmployeeShiftForDate(
     return assigned[0];
   }
 
-  // Check if any default shift exists in DB
-  const defaultShift = await db.select().from(shifts).limit(1);
-  if (defaultShift.length > 0) {
+  // 2. Fetch company attendance settings for configured weekly schedule
+  const settingsList = await db.select().from(attendanceSettings).limit(1);
+  const cfg = settingsList[0];
+
+  const weekdayStart = cfg?.weekdayStartTime || '08:00';
+  const weekdayEnd = cfg?.weekdayEndTime || '17:00';
+  const satStart = cfg?.saturdayStartTime || '08:00';
+  const satEnd = cfg?.saturdayEndTime || '15:00';
+  const satIsOff = cfg?.saturdayIsOff ?? false;
+  const sunIsOff = cfg?.sundayIsOff ?? true;
+  const graceMinutes = cfg?.defaultGraceMinutes ?? 15;
+
+  // Day 0 = Sunday
+  if (dayOfWeek === 0) {
+    if (sunIsOff) {
+      return {
+        id: 'sunday-off',
+        name: 'Sunday (Rest Day)',
+        startTime: '00:00',
+        endTime: '00:00',
+        graceMinutes: 0,
+        isOffDay: true,
+      };
+    }
+  }
+
+  // Day 6 = Saturday
+  if (dayOfWeek === 6) {
+    if (satIsOff) {
+      return {
+        id: 'saturday-off',
+        name: 'Saturday (Rest Day)',
+        startTime: '00:00',
+        endTime: '00:00',
+        graceMinutes: 0,
+        isOffDay: true,
+      };
+    }
     return {
-      id: defaultShift[0].id,
-      name: defaultShift[0].name,
-      startTime: defaultShift[0].startTime,
-      endTime: defaultShift[0].endTime,
-      graceMinutes: defaultShift[0].graceMinutes,
+      id: 'saturday-shift',
+      name: `Saturday Shift (${satStart} - ${satEnd})`,
+      startTime: satStart,
+      endTime: satEnd,
+      graceMinutes,
+      isOffDay: false,
     };
   }
 
-  // Standard fallback shift
+  // Days 1-5 = Weekdays (Mon-Fri)
   return {
-    id: 'default-shift',
-    name: 'General Shift (9 AM - 6 PM)',
-    startTime: '09:00',
-    endTime: '18:00',
-    graceMinutes: 15,
+    id: 'weekday-shift',
+    name: `Weekday Shift (${weekdayStart} - ${weekdayEnd})`,
+    startTime: weekdayStart,
+    endTime: weekdayEnd,
+    graceMinutes,
+    isOffDay: false,
   };
 }

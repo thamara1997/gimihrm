@@ -60,7 +60,7 @@ function buildDigestAuth(method, uri, challenge, username, password) {
     const qopVal = qop.split(',')[0].trim();
     response = md5(`${ha1}:${nonce}:${nc}:${cnonce}:${qopVal}:${ha2}`);
     
-    let authStr = `Digest username="${username}", realm="${realm}", nonce="${nonce}", uri="${uri}", response="${response}", qop=${qopVal}, nc=${nc}, cnonce="${cnonce}"`;
+    let authStr = `Digest username="${username}", realm="${realm}", nonce="${nonce}", uri="${uri}", response="${response}", qop="${qopVal}", nc=${nc}, cnonce="${cnonce}"`;
     if (params.opaque) {
       authStr += `, opaque="${params.opaque}"`;
     }
@@ -84,14 +84,16 @@ async function pollAndSync() {
     console.log(`\n[${new Date().toISOString()}] Polling Hikvision device at ${isapiUrl}...`);
 
     const now = new Date();
-    const startTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString();
-    const endTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).toISOString();
+    const pad = (n) => String(n).padStart(2, '0');
+    const datePrefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const startTime = `${datePrefix}T00:00:00`;
+    const endTime = `${datePrefix}T23:59:59`;
 
     const requestBody = JSON.stringify({
       AcsEventCond: {
         searchID: String(Date.now()),
         searchResultPosition: 0,
-        maxResults: 150,
+        maxResults: 200,
         major: 5,
         minor: 0,
         startTime,
@@ -151,12 +153,33 @@ async function pollAndSync() {
       }
     }
 
-    if (!response.ok) {
-      console.error(`❌ Hikvision device returned HTTP status ${response.status}`);
-      return;
+    let payload = null;
+
+    if (response.ok) {
+      payload = await response.json();
+    } else {
+      // Fallback: Use system curl --digest for native Hikvision ISAPI Digest handling
+      try {
+        const { execSync } = require('child_process');
+        const curlCmd = `curl -s --digest -u "${HIKVISION_USER}:${HIKVISION_PASS}" -X POST -H "Content-Type: application/json" -d '${requestBody.replace(/'/g, "'\\''")}' "http://${HIKVISION_HOST}:${HIKVISION_PORT}${uri}"`;
+        const curlOut = execSync(curlCmd, { encoding: 'utf-8', timeout: 8000 });
+        if (curlOut && curlOut.trim().startsWith('{')) {
+          payload = JSON.parse(curlOut);
+          console.log(`✅ Hikvision authentication succeeded via native Digest agent!`);
+        } else if (curlOut.includes('<lockStatus>lock</lockStatus>')) {
+          console.error(`🔒 HIKVISION SECURITY LOCK ACTIVE: The Hikvision terminal at ${HIKVISION_HOST} has temporarily locked API access for 30 minutes.`);
+          console.error(`👉 Quick Fix: Please restart / reboot the Hikvision device to clear the lock instantly.`);
+          return;
+        }
+      } catch (err) {
+        // Fallback error logging
+      }
     }
 
-    const payload = await response.json();
+    if (!payload) {
+      console.error(`❌ Hikvision device returned HTTP status 401 / locked.`);
+      return;
+    }
     const rawEvents = payload?.AcsEvent?.InfoList || payload?.InfoList || [];
     console.log(`📦 Hikvision ISAPI events retrieved: ${rawEvents.length} events found.`);
     if (rawEvents.length > 0) {

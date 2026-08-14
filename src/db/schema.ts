@@ -151,13 +151,13 @@ export const organizationSettings = pgTable('organization_settings', {
   departments: text('departments').array().notNull().default(['Engineering', 'HR', 'Sales', 'Marketing']),
 });
 
-// Phase 3: Pluggable Attendance Tables
 export const shifts = pgTable('shifts', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
-  startTime: text('start_time').notNull(), // e.g. "09:00"
-  endTime: text('end_time').notNull(), // e.g. "18:00"
+  startTime: text('start_time').notNull(), // e.g. "08:00"
+  endTime: text('end_time').notNull(), // e.g. "17:00"
   graceMinutes: integer('grace_minutes').notNull().default(15),
+  isOffDay: boolean('is_off_day').default(false).notNull(),
 });
 
 export const employeeShifts = pgTable('employee_shifts', {
@@ -172,6 +172,13 @@ export const attendanceSettings = pgTable('attendance_settings', {
   id: uuid('id').primaryKey().defaultRandom(),
   enabledMethods: jsonb('enabled_methods').default('["biometric", "app", "kiosk"]'),
   defaultGeofenceRadiusM: integer('default_geofence_radius_m').default(2000),
+  weekdayStartTime: text('weekday_start_time').default('08:00').notNull(),
+  weekdayEndTime: text('weekday_end_time').default('17:00').notNull(),
+  saturdayStartTime: text('saturday_start_time').default('08:00').notNull(),
+  saturdayEndTime: text('saturday_end_time').default('15:00').notNull(),
+  saturdayIsOff: boolean('saturday_is_off').default(false).notNull(),
+  sundayIsOff: boolean('sunday_is_off').default(true).notNull(),
+  defaultGraceMinutes: integer('default_grace_minutes').default(15).notNull(),
 });
 
 export const biometricDevices = pgTable('biometric_devices', {

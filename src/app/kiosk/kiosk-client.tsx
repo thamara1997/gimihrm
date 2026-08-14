@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tablet, Grid, QrCode, User, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 import { processNormalizedEvent } from '@/lib/attendance/processor';
+import { verifyKioskPairingCode } from '@/actions/attendance-settings';
 
 interface Props {
   employees: { id: string; name: string; department?: string }[];
@@ -15,6 +16,7 @@ interface Props {
 export default function KioskClient({ employees }: Props) {
   const [paired, setPaired] = useState(false);
   const [pairingCode, setPairingCode] = useState('');
+  const [isPairing, setIsPairing] = useState(false);
 
   const [pin, setPin] = useState('');
   const [search, setSearch] = useState('');
@@ -29,12 +31,16 @@ export default function KioskClient({ employees }: Props) {
     return () => clearInterval(timer);
   }, []);
 
-  const handlePair = (e: React.FormEvent) => {
+  const handlePair = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pairingCode.trim().length >= 4) {
+    setIsPairing(true);
+    const res = await verifyKioskPairingCode(pairingCode);
+    setIsPairing(false);
+
+    if (res.success) {
       setPaired(true);
     } else {
-      alert('Please enter a valid pairing code from Admin Settings');
+      alert(res.error || 'Invalid pairing code');
     }
   };
 
